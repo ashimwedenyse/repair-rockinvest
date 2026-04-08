@@ -109,39 +109,7 @@
                             </group>
                         </page>
 
-                        <!-- ===================== ROAD ASSISTANCE (UPDATED) ===================== -->
-                        <page string="Roadside Assistance">
-                            <field name="assistance_ids">
-
-                                <!-- LIST VIEW -->
-                                <list editable="bottom">
-                                    <field name="assistance_type"/>
-                                    <field name="service_provider"/>
-                                    <field name="eta"/>
-                                    <field name="state"/>
-                                </list>
-
-                                <!-- FORM VIEW (🔥 IMPORTANT ADDITION) -->
-                                <form>
-                                    <sheet>
-                                        <group>
-                                            <field name="assistance_type"/>
-                                            <field name="service_provider"/>
-                                            <field name="eta"/>
-                                        </group>
-
-                                        <group>
-                                            <field name="notes"/>
-                                        </group>
-
-                                        <group>
-                                            <field name="state" readonly="1"/>
-                                        </group>
-                                    </sheet>
-                                </form>
-
-                            </field>
-                        </page>
+                
 
                     </notebook>
 

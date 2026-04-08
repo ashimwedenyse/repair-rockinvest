@@ -18,66 +18,49 @@ class RepairRequest(models.Model):
         default='New'
     )
 
-    vehicle_id = fields.Many2one(
-        'fleet.vehicle',
-        string="Vehicle",
-        required=True
-    )
-
-    driver_id = fields.Many2one(
-        'res.partner',
-        string="Driver"
-    )
+    vehicle_id = fields.Many2one('fleet.vehicle', string="Vehicle", required=True)
+    driver_id = fields.Many2one('res.partner', string="Driver")
 
     location = fields.Char(string="Breakdown Location")
     description = fields.Text(string="Issue Description")
 
     # ========================
-    # 🔥 BRS EXTENSION FIELDS
+    # EXTENSION
     # ========================
     severity = fields.Selection([
         ('low', 'Low'),
         ('medium', 'Medium'),
         ('high', 'High'),
         ('critical', 'Critical')
-    ], string="Severity", default='low', tracking=True)
+    ], default='low', tracking=True)
 
-    reported_time = fields.Datetime(
-        string="Reported Time",
-        default=fields.Datetime.now
-    )
+    reported_time = fields.Datetime(default=fields.Datetime.now)
+    photo = fields.Binary()
+    photo_filename = fields.Char()
 
-    photo = fields.Binary(string="Breakdown Photo")
-    photo_filename = fields.Char(string="Photo Filename")
-
-    is_emergency = fields.Boolean(string="Emergency Case")
+    is_emergency = fields.Boolean()
 
     # ========================
-    # COST ESTIMATION
+    # COST
     # ========================
-    estimated_labor_cost = fields.Float(string="Estimated Labor Cost")
-    estimated_parts_cost = fields.Float(string="Estimated Parts Cost")
+    estimated_labor_cost = fields.Float()
+    estimated_parts_cost = fields.Float()
 
     total_estimated_cost = fields.Float(
-        string="Total Estimated Cost",
         compute="_compute_total_cost",
         store=True
     )
 
-    estimated_cost = fields.Float(string="Estimated Cost")
+    estimated_cost = fields.Float()
 
     # ========================
-    # FUTURE (DIAGNOSIS)
+    # DIAGNOSIS
     # ========================
-    diagnosis_notes = fields.Text(string="Diagnosis Notes")
-
-    technician_id = fields.Many2one(
-        'res.users',
-        string="Technician"
-    )
+    diagnosis_notes = fields.Text()
+    technician_id = fields.Many2one('res.users')
 
     # ========================
-    # EXISTING FIELDS
+    # STATE
     # ========================
     priority = fields.Selection([
         ('low', 'Low'),
@@ -93,23 +76,12 @@ class RepairRequest(models.Model):
         ('rejected', 'Rejected')
     ], default='draft', tracking=True)
 
-    date_reported = fields.Datetime(
-        default=fields.Datetime.now
-    )
+    date_reported = fields.Datetime(default=fields.Datetime.now)
 
-    repair_order_id = fields.Many2one(
-        'repair.order',
-        string="Repair Order",
-        readonly=True
-    )
-    assistance_ids = fields.One2many(
-    'repair.assistance',
-    'repair_request_id',
-    string="Roadside Assistance"
-    )
+    repair_order_id = fields.Many2one('repair.order', readonly=True)
 
     # ========================
-    # EMERGENCY AUTO LOGIC
+    # ONCHANGE
     # ========================
     @api.onchange('severity')
     def _onchange_severity(self):
@@ -119,7 +91,7 @@ class RepairRequest(models.Model):
                 rec.priority = 'emergency'
 
     # ========================
-    # COMPUTE METHODS
+    # COMPUTE
     # ========================
     @api.depends('estimated_labor_cost', 'estimated_parts_cost')
     def _compute_total_cost(self):
@@ -128,22 +100,20 @@ class RepairRequest(models.Model):
             rec.estimated_cost = rec.total_estimated_cost
 
     # ========================
-    # AUTO SEQUENCE + BACKEND EMERGENCY
+    # CREATE
     # ========================
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
 
-            # 🔥 EMERGENCY AUTO (backend)
             if vals.get('severity') == 'critical':
                 vals['is_emergency'] = True
                 vals['priority'] = 'emergency'
 
-            # 🔢 SEQUENCE
             if vals.get('name', 'New') == 'New':
                 vals['name'] = self.env['ir.sequence'].next_by_code('repair.request') or 'New'
 
-        return super(RepairRequest, self).create(vals_list)
+        return super().create(vals_list)
 
     # ========================
     # ACTIONS
@@ -153,12 +123,21 @@ class RepairRequest(models.Model):
             rec.state = 'submitted'
 
     def action_approve(self):
-        for rec in self:
+        for rec in self:   # ✅ FIXED INDENT
 
+            assistance = self.env['repair.assistance'].search([
+                ('repair_request_id', '=', rec.id)
+            ], limit=1)
+
+            # CASE 1: HAS ASSISTANCE
+            if assistance:
+                rec.state = 'approved'
+                continue
+
+            # ORIGINAL LOGIC
             if rec.repair_order_id:
                 raise UserError("Repair Order already created!")
 
-            # 🔥 VALIDATION
             if rec.estimated_labor_cost == 0 and rec.estimated_parts_cost == 0:
                 raise UserError("Please fill cost estimation before approval")
 
@@ -167,27 +146,20 @@ class RepairRequest(models.Model):
 
             product = self.env['product.product'].search([], limit=1)
             if not product:
-                raise UserError("Please create at least one product for repair orders.")
+                raise UserError("Please create at least one product")
 
             repair_order = self.env['repair.order'].create({
                 'name': rec.name,
                 'product_id': product.id,
                 'partner_id': rec.driver_id.id,
 
-                # 🔗 LINK
                 'repair_request_id': rec.id,
-
-                # 🔥 BREAKDOWN DATA
                 'vehicle_id': rec.vehicle_id.id,
                 'location': rec.location,
                 'description': rec.description,
                 'photo': rec.photo,
                 'photo_filename': rec.photo_filename,
-
-                # 🔥 DIAGNOSIS
                 'diagnosis_notes': rec.diagnosis_notes,
-
-                # 🔥 COST
                 'labor_cost': rec.estimated_labor_cost,
                 'parts_cost': rec.estimated_parts_cost,
             })
@@ -199,9 +171,6 @@ class RepairRequest(models.Model):
         for rec in self:
             rec.state = 'rejected'
 
-    # ========================
-    # VIEW REPAIR ORDER
-    # ========================
     def action_view_repair_order(self):
         self.ensure_one()
 

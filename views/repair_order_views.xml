@@ -14,10 +14,32 @@
                 <page string="Breakdown Details">
                     <group>
                         <field name="repair_request_id"/>
+                        <field name="repair_assistance_id"/>
+
                         <field name="vehicle_id"/>
                         <field name="location"/>
                         <field name="description"/>
                         <field name="photo" widget="image" filename="photo_filename"/>
+                    </group>
+                </page>
+
+                <!-- 🚑 ASSISTANCE DETAILS (NEW CLEAN TAB ✅) -->
+                <page string="Assistance Details">
+                    <group>
+
+                        <group>
+                            <field name="assistance_type"/>
+                            <field name="service_provider"/>
+                        </group>
+
+                        <group>
+                            <field name="eta"/>
+                        </group>
+
+                        <group>
+                            <field name="assistance_notes"/>
+                        </group>
+
                     </group>
                 </page>
 

@@ -8,6 +8,7 @@
             <list>
                 <field name="name"/>
                 <field name="repair_request_id"/>
+                <field name="vehicle_id"/>
                 <field name="assistance_type"/>
                 <field name="service_provider"/>
                 <field name="eta"/>
@@ -20,10 +21,12 @@
     <record id="view_repair_assistance_form" model="ir.ui.view">
         <field name="name">repair.assistance.form</field>
         <field name="model">repair.assistance</field>
+        <field name="priority">100</field>
+
         <field name="arch" type="xml">
             <form string="Roadside Assistance">
 
-                <!-- 🔥 HEADER (FIXED + STYLED) -->
+                <!-- ===== HEADER ===== -->
                 <header>
                     <button name="action_dispatch"
                             type="object"
@@ -34,7 +37,6 @@
                     <button name="action_start"
                             type="object"
                             string="Start"
-                            class="btn-secondary"
                             invisible="state != 'dispatched'"/>
 
                     <button name="action_complete"
@@ -43,38 +45,45 @@
                             class="btn-success"
                             invisible="state != 'in_progress'"/>
 
-                    <field name="state" widget="statusbar"
-                           statusbar_visible="draft,dispatched,in_progress,done"/>
+                    <!-- ✅ FIXED STATUS -->
+                    <field name="state"
+                           widget="statusbar"
+                           statusbar_visible="draft,dispatched,in_progress,approved"/>
                 </header>
 
+                <!-- ===== BODY ===== -->
                 <sheet>
 
-                    <!-- 🔗 LINK INFO -->
                     <group>
                         <group>
+                            <field name="name"/>
                             <field name="repair_request_id"/>
                             <field name="vehicle_id" readonly="1"/>
                             <field name="driver_id" readonly="1"/>
                         </group>
 
                         <group>
-                            <field name="location" readonly="1"/>
+                            <field name="location" string="Breakdown Location" readonly="1"/>
                             <field name="assistance_type"/>
                             <field name="service_provider"/>
                         </group>
                     </group>
 
-                    <!-- ⏱ ETA -->
                     <group>
                         <field name="eta"/>
                     </group>
 
-                    <!-- 📝 NOTES -->
+                    <group string="Completion">
+                        <field name="result"/>
+                        <field name="repair_order_id" readonly="1"/>
+                    </group>
+
                     <group>
                         <field name="notes"/>
                     </group>
 
                 </sheet>
+
             </form>
         </field>
     </record>

@@ -23,27 +23,48 @@
         <field name="target">current</field>
     </record>
 
+    <!-- ===================== ROADISDE ASSISTANCE ACTION ===================== -->
+    <record id="action_repair_assistance" model="ir.actions.act_window">
+        <field name="name">Roadside Assistance</field>
+        <field name="res_model">repair.assistance</field>
+
+        <!-- ✅ OPEN LIST FIRST -->
+        <field name="view_mode">list,form</field>
+
+        <!-- 🔥 CRITICAL FIX: FORCE LIST AS DEFAULT -->
+        <field name="view_id" ref="rockinvest_repair.view_repair_assistance_list"/>
+
+        <!-- Optional but good -->
+        <field name="views" eval="[
+            (ref('rockinvest_repair.view_repair_assistance_list'), 'list'),
+            (ref('rockinvest_repair.view_repair_assistance_form'), 'form')
+        ]"/>
+    </record>
+
     <!-- ===================== MENUS ===================== -->
 
-    <!-- 🔵 Repair Requests -->
-    <menuitem id="menu_repair_request_root"
-              name="RepairRequests"
-              parent="repair.menu_repair_order"
-              sequence="2"
-              action="action_repair_request"/>
-
-    <!-- 🔵 Breakdown Reports -->
     <menuitem id="menu_repair_breakdown"
               name="Breakdown Reports"
               parent="repair.menu_repair_order"
-              sequence="1"
-              action="action_repair_breakdown"/>
+              action="action_repair_breakdown"
+              sequence="1"/>
 
-    <!-- 🔵 Dashboard -->
+    <menuitem id="menu_repair_request_root"
+              name="RepairRequests"
+              parent="repair.menu_repair_order"
+              action="action_repair_request"
+              sequence="2"/>
+
+    <menuitem id="menu_repair_assistance"
+              name="Roadside Assistance"
+              parent="repair.menu_repair_order"
+              action="action_repair_assistance"
+              sequence="5"/>
+
     <menuitem id="menu_repair_dashboard"
               name="Dashboard"
               parent="repair.menu_repair_order"
-              sequence="25"
-              action="action_repair_dashboard"/>
+              action="action_repair_dashboard"
+              sequence="25"/>
 
 </odoo>

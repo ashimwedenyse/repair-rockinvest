@@ -14,6 +14,15 @@ class RepairOrder(models.Model):
     )
 
     # ========================
+    # 🔗 LINK TO ASSISTANCE (NEW ✅)
+    # ========================
+    repair_assistance_id = fields.Many2one(
+        'repair.assistance',
+        string="Assistance",
+        readonly=True
+    )
+
+    # ========================
     # BREAKDOWN INFO
     # ========================
     vehicle_id = fields.Many2one(
@@ -40,6 +49,29 @@ class RepairOrder(models.Model):
     photo_filename = fields.Char()
 
     # ========================
+    # 🚑 ASSISTANCE INFO (NEW ✅)
+    # ========================
+    assistance_type = fields.Selection([
+        ('mobile', 'Mobile Repair Unit'),
+        ('towing', 'Towing Service'),
+    ], string="Assistance Type", readonly=True)
+
+    service_provider = fields.Char(
+        string="Service Provider",
+        readonly=True
+    )
+
+    eta = fields.Datetime(
+        string="Estimated Arrival Time",
+        readonly=True
+    )
+
+    assistance_notes = fields.Text(
+        string="Assistance Notes",
+        readonly=True
+    )
+
+    # ========================
     # DIAGNOSIS (Editable)
     # ========================
     diagnosis_notes = fields.Text(
@@ -49,13 +81,8 @@ class RepairOrder(models.Model):
     # ========================
     # COST TRACKING
     # ========================
-    labor_cost = fields.Float(
-        string="Labor Cost"
-    )
-
-    parts_cost = fields.Float(
-        string="Parts Cost"
-    )
+    labor_cost = fields.Float(string="Labor Cost")
+    parts_cost = fields.Float(string="Parts Cost")
 
     total_cost = fields.Float(
         string="Total Cost",
@@ -63,16 +90,13 @@ class RepairOrder(models.Model):
         store=True
     )
 
-    # ========================
-    # COMPUTE TOTAL COST
-    # ========================
     @api.depends('labor_cost', 'parts_cost')
     def _compute_total_cost(self):
         for rec in self:
             rec.total_cost = rec.labor_cost + rec.parts_cost
 
     # ========================
-    # HELPFUL DISPLAY NAME
+    # DISPLAY NAME
     # ========================
     def name_get(self):
         result = []
