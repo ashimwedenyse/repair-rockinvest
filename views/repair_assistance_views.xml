@@ -1,0 +1,82 @@
+<odoo>
+
+    <!-- ===================== LIST VIEW ===================== -->
+    <record id="view_repair_assistance_list" model="ir.ui.view">
+        <field name="name">repair.assistance.list</field>
+        <field name="model">repair.assistance</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="repair_request_id"/>
+                <field name="assistance_type"/>
+                <field name="service_provider"/>
+                <field name="eta"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ===================== FORM VIEW ===================== -->
+    <record id="view_repair_assistance_form" model="ir.ui.view">
+        <field name="name">repair.assistance.form</field>
+        <field name="model">repair.assistance</field>
+        <field name="arch" type="xml">
+            <form string="Roadside Assistance">
+
+                <!-- 🔥 HEADER (FIXED + STYLED) -->
+                <header>
+                    <button name="action_dispatch"
+                            type="object"
+                            string="Dispatch"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+
+                    <button name="action_start"
+                            type="object"
+                            string="Start"
+                            class="btn-secondary"
+                            invisible="state != 'dispatched'"/>
+
+                    <button name="action_complete"
+                            type="object"
+                            string="Complete"
+                            class="btn-success"
+                            invisible="state != 'in_progress'"/>
+
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,dispatched,in_progress,done"/>
+                </header>
+
+                <sheet>
+
+                    <!-- 🔗 LINK INFO -->
+                    <group>
+                        <group>
+                            <field name="repair_request_id"/>
+                            <field name="vehicle_id" readonly="1"/>
+                            <field name="driver_id" readonly="1"/>
+                        </group>
+
+                        <group>
+                            <field name="location" readonly="1"/>
+                            <field name="assistance_type"/>
+                            <field name="service_provider"/>
+                        </group>
+                    </group>
+
+                    <!-- ⏱ ETA -->
+                    <group>
+                        <field name="eta"/>
+                    </group>
+
+                    <!-- 📝 NOTES -->
+                    <group>
+                        <field name="notes"/>
+                    </group>
+
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+</odoo>

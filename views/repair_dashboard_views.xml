@@ -1,0 +1,74 @@
+<odoo>
+
+    <!-- ===================== DASHBOARD VIEW ===================== -->
+    <record id="view_repair_dashboard_form" model="ir.ui.view">
+        <field name="name">repair.dashboard.form</field>
+        <field name="model">repair.dashboard</field>
+        <field name="arch" type="xml">
+            <form string="Dashboard">
+                <sheet>
+
+                    <div class="row">
+
+                        <!-- Total Requests -->
+                        <div class="col-3">
+                            <div class="o_stat_box bg-primary text-white p-3">
+                                <h3>
+                                    <field name="total_requests" nolabel="1"/>
+                                </h3>
+                                <span>Total Requests</span>
+                            </div>
+                        </div>
+
+                        <!-- Approved -->
+                        <div class="col-3">
+                            <div class="o_stat_box bg-success text-white p-3">
+                                <h3>
+                                    <field name="total_approved" nolabel="1"/>
+                                </h3>
+                                <span>Approved</span>
+                            </div>
+                        </div>
+
+                        <!-- Pending -->
+                        <div class="col-3">
+                            <div class="o_stat_box bg-warning text-dark p-3">
+                                <h3>
+                                    <field name="total_pending" nolabel="1"/>
+                                </h3>
+                                <span>Pending</span>
+                            </div>
+                        </div>
+
+                        <!-- Rejected (FIXED) -->
+                        <div class="col-3">
+                            <div class="o_stat_box bg-danger text-white p-3">
+                                <h3>
+                                    <field name="total_rejected" nolabel="1"/>
+                                </h3>
+                                <span>Rejected</span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="row mt-3">
+
+                        <!-- Total Cost -->
+                        <div class="col-6">
+                            <div class="o_stat_box bg-dark text-white p-3">
+                                <h3>
+                                    <field name="total_cost" nolabel="1"/>
+                                </h3>
+                                <span>Total Cost</span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+</odoo>

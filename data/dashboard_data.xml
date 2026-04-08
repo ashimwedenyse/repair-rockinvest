@@ -1,0 +1,8 @@
+<odoo>
+
+    <!-- ===================== DEFAULT DASHBOARD RECORD ===================== -->
+    <record id="repair_dashboard_main" model="repair.dashboard">
+        <field name="name">Main Dashboard</field>
+    </record>
+
+</odoo>

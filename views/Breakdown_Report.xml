@@ -1,0 +1,73 @@
+<odoo>
+
+    <!-- LIST VIEW -->
+    <record id="view_repair_breakdown_list" model="ir.ui.view">
+        <field name="name">repair.breakdown.list</field>
+        <field name="model">repair.breakdown</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <field name="severity"/>
+                <field name="state"/>
+                <field name="date_reported"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- FORM VIEW -->
+    <record id="view_repair_breakdown_form" model="ir.ui.view">
+        <field name="name">repair.breakdown.form</field>
+        <field name="model">repair.breakdown</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_submit"
+                            type="object"
+                            string="Submit"
+                            invisible="state != 'draft'"/>
+
+                    <button name="action_create_request"
+                            type="object"
+                            string="Create Repair Request"
+                            invisible="state != 'submitted'"/>
+
+                    <button name="action_view_request"
+                            type="object"
+                            string="View Request"
+                            invisible="not repair_request_id"/>
+
+                    <field name="state" widget="statusbar"/>
+                </header>
+
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="vehicle_id"/>
+                        <field name="driver_id"/>
+                        <field name="severity"/>
+                        <field name="is_emergency"/>
+                        <field name="date_reported"/>
+                    </group>
+
+                    <notebook>
+                        <page string="Details">
+                           <group>
+                               <field name="location" string="Breakdown Location"/>
+                               <field name="description" string="Issue Description"/>
+                               <field name="photo" widget="image" filename="photo_filename"/>
+                            </group>
+                        </page>
+                        
+
+                        <page string="Repair Request">
+                            <field name="repair_request_id"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,153 @@
+<odoo>
+
+    <!-- ===================== LIST VIEW ===================== -->
+    <record id="view_repair_request_list" model="ir.ui.view">
+        <field name="name">repair.request.list</field>
+        <field name="model">repair.request</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <field name="severity"/>
+                <field name="priority"/>
+                <field name="state"/>
+                <field name="total_estimated_cost"/>
+                <field name="date_reported"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ===================== FORM VIEW ===================== -->
+    <record id="view_repair_request_form" model="ir.ui.view">
+        <field name="name">repair.request.form</field>
+        <field name="model">repair.request</field>
+        <field name="arch" type="xml">
+            <form string="Repair Request">
+
+                <!-- ===== HEADER ===== -->
+                <header>
+                    <button name="action_submit"
+                            type="object"
+                            string="Submit"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+
+                    <button name="action_approve"
+                            type="object"
+                            string="Approve"
+                            class="btn-success"
+                            invisible="state != 'submitted'"/>
+
+                    <button name="action_reject"
+                            type="object"
+                            string="Reject"
+                            class="btn-danger"
+                            invisible="state != 'submitted'"/>
+
+                    <button name="action_view_repair_order"
+                            type="object"
+                            string="View Repair Order"
+                            class="btn-secondary"
+                            invisible="not repair_order_id"/>
+
+                    <field name="state" widget="statusbar"/>
+                </header>
+
+                <!-- ===== BODY ===== -->
+                <sheet>
+
+                    <!-- BASIC INFO -->
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="vehicle_id"/>
+                            <field name="driver_id"/>
+                            <field name="technician_id"/>
+                        </group>
+
+                        <group>
+                            <field name="severity"/>
+                            <field name="is_emergency" readonly="1"/>
+                            <field name="priority" readonly="1"/>
+                            <field name="date_reported"/>
+                        </group>
+                    </group>
+
+                    <!-- NOTEBOOK -->
+                    <notebook>
+
+                        <!-- ===================== BREAKDOWN DETAILS ===================== -->
+                        <page string="Breakdown Details">
+                            <group>
+                                <field name="location"/>
+                                <field name="description"/>
+                                <field name="photo" widget="image" filename="photo_filename"/>
+                            </group>
+                        </page>
+
+                        <!-- ===================== COST ===================== -->
+                        <page string="Cost Estimation">
+                            <group>
+                                <field name="estimated_labor_cost"/>
+                                <field name="estimated_parts_cost"/>
+                                <field name="total_estimated_cost" readonly="1"/>
+                            </group>
+                        </page>
+
+                        <!-- ===================== DIAGNOSIS ===================== -->
+                        <page string="Diagnosis">
+                            <group>
+                                <field name="diagnosis_notes"/>
+                            </group>
+                        </page>
+
+                        <!-- ===================== REPAIR ORDER ===================== -->
+                        <page string="Repair Order">
+                            <group>
+                                <field name="repair_order_id" readonly="1"/>
+                            </group>
+                        </page>
+
+                        <!-- ===================== ROAD ASSISTANCE (UPDATED) ===================== -->
+                        <page string="Roadside Assistance">
+                            <field name="assistance_ids">
+
+                                <!-- LIST VIEW -->
+                                <list editable="bottom">
+                                    <field name="assistance_type"/>
+                                    <field name="service_provider"/>
+                                    <field name="eta"/>
+                                    <field name="state"/>
+                                </list>
+
+                                <!-- FORM VIEW (🔥 IMPORTANT ADDITION) -->
+                                <form>
+                                    <sheet>
+                                        <group>
+                                            <field name="assistance_type"/>
+                                            <field name="service_provider"/>
+                                            <field name="eta"/>
+                                        </group>
+
+                                        <group>
+                                            <field name="notes"/>
+                                        </group>
+
+                                        <group>
+                                            <field name="state" readonly="1"/>
+                                        </group>
+                                    </sheet>
+                                </form>
+
+                            </field>
+                        </page>
+
+                    </notebook>
+
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+</odoo>

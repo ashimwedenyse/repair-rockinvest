@@ -1,0 +1,49 @@
+<odoo>
+
+    <!-- ===================== REPAIR REQUEST ACTION ===================== -->
+    <record id="action_repair_request" model="ir.actions.act_window">
+        <field name="name">Repair Requests</field>
+        <field name="res_model">repair.request</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ===================== BREAKDOWN ACTION ===================== -->
+    <record id="action_repair_breakdown" model="ir.actions.act_window">
+        <field name="name">Breakdown Reports</field>
+        <field name="res_model">repair.breakdown</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ===================== DASHBOARD ACTION ===================== -->
+    <record id="action_repair_dashboard" model="ir.actions.act_window">
+        <field name="name">Dashboard</field>
+        <field name="res_model">repair.dashboard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_repair_dashboard_form"/>
+        <field name="target">current</field>
+    </record>
+
+    <!-- ===================== MENUS ===================== -->
+
+    <!-- 🔵 Repair Requests -->
+    <menuitem id="menu_repair_request_root"
+              name="RepairRequests"
+              parent="repair.menu_repair_order"
+              sequence="2"
+              action="action_repair_request"/>
+
+    <!-- 🔵 Breakdown Reports -->
+    <menuitem id="menu_repair_breakdown"
+              name="Breakdown Reports"
+              parent="repair.menu_repair_order"
+              sequence="1"
+              action="action_repair_breakdown"/>
+
+    <!-- 🔵 Dashboard -->
+    <menuitem id="menu_repair_dashboard"
+              name="Dashboard"
+              parent="repair.menu_repair_order"
+              sequence="25"
+              action="action_repair_dashboard"/>
+
+</odoo>

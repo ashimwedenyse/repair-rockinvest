@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_repair_request,access_repair_request,model_repair_request,base.group_user,1,1,1,1
+access_repair_dashboard,access_repair_dashboard,model_repair_dashboard,base.group_user,1,1,1,1
+access_repair_breakdown,access_repair_breakdown,model_repair_breakdown,base.group_user,1,1,1,1
+access_repair_assistance,access_repair_assistance,model_repair_assistance,base.group_user,1,1,1,1

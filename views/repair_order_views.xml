@@ -1,0 +1,45 @@
+<odoo>
+
+    <!-- INHERIT REPAIR ORDER FORM -->
+    <record id="view_repair_order_form_inherit" model="ir.ui.view">
+        <field name="name">repair.order.form.inherit.custom</field>
+        <field name="model">repair.order</field>
+        <field name="inherit_id" ref="repair.view_repair_order_form"/>
+        <field name="arch" type="xml">
+
+            <!-- ADD NOTEBOOK -->
+            <xpath expr="//notebook" position="inside">
+
+                <!-- 🔹 BREAKDOWN DETAILS -->
+                <page string="Breakdown Details">
+                    <group>
+                        <field name="repair_request_id"/>
+                        <field name="vehicle_id"/>
+                        <field name="location"/>
+                        <field name="description"/>
+                        <field name="photo" widget="image" filename="photo_filename"/>
+                    </group>
+                </page>
+
+                <!-- 🔹 DIAGNOSIS -->
+                <page string="Diagnosis">
+                    <group>
+                        <field name="diagnosis_notes"/>
+                    </group>
+                </page>
+
+                <!-- 🔹 COST -->
+                <page string="Cost">
+                    <group>
+                        <field name="labor_cost"/>
+                        <field name="parts_cost"/>
+                        <field name="total_cost" readonly="1"/>
+                    </group>
+                </page>
+
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>
