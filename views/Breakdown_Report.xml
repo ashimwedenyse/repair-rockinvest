@@ -1,6 +1,8 @@
 <odoo>
 
-    <!-- LIST VIEW -->
+    <!-- ========================
+         LIST VIEW (IMPROVED)
+    ======================== -->
     <record id="view_repair_breakdown_list" model="ir.ui.view">
         <field name="name">repair.breakdown.list</field>
         <field name="model">repair.breakdown</field>
@@ -10,63 +12,111 @@
                 <field name="vehicle_id"/>
                 <field name="driver_id"/>
                 <field name="severity"/>
+                <field name="is_emergency"/>
                 <field name="state"/>
                 <field name="date_reported"/>
             </list>
         </field>
     </record>
 
-    <!-- FORM VIEW -->
+    <!-- ========================
+         FORM VIEW (UPDATED)
+    ======================== -->
     <record id="view_repair_breakdown_form" model="ir.ui.view">
         <field name="name">repair.breakdown.form</field>
         <field name="model">repair.breakdown</field>
         <field name="arch" type="xml">
+
             <form>
+
+                <!-- ========================
+                     HEADER BUTTONS
+                ======================== -->
                 <header>
+
                     <button name="action_submit"
                             type="object"
                             string="Submit"
-                            invisible="state != 'draft'"/>
+                            class="btn-primary"
+                            attrs="{'invisible':[('state','!=','draft')]}"/>
 
                     <button name="action_create_request"
                             type="object"
                             string="Create Repair Request"
+                            class="btn-success"
                             invisible="state != 'submitted'"/>
 
                     <button name="action_view_request"
                             type="object"
                             string="View Request"
-                            invisible="not repair_request_id"/>
+                            class="btn-info"
+                            invisible="repair_request_id == False"/>
 
                     <field name="state" widget="statusbar"/>
+
                 </header>
 
                 <sheet>
+
+                    <!-- ========================
+                         BASIC INFO
+                    ======================== -->
                     <group>
-                        <field name="name"/>
-                        <field name="vehicle_id"/>
-                        <field name="driver_id"/>
-                        <field name="severity"/>
-                        <field name="is_emergency"/>
-                        <field name="date_reported"/>
+                        <group>
+                            <field name="name" readonly="1"/>
+
+                            <field name="vehicle_id"
+                                   readonly="state != 'draft'"/>
+
+                            <field name="driver_id"
+                                   readonly="state != 'draft'"/>
+                        </group>
+
+                        <group>
+                            <field name="severity"
+                                   readonly="state != 'draft'"/>
+
+                            <field name="is_emergency"/>
+                            <field name="date_reported" readonly="1"/>
+                        </group>
                     </group>
 
+                    <!-- ========================
+                         DETAILS
+                    ======================== -->
                     <notebook>
-                        <page string="Details">
-                           <group>
-                               <field name="location" string="Breakdown Location"/>
-                               <field name="description" string="Issue Description"/>
-                               <field name="photo" widget="image" filename="photo_filename"/>
+
+                        <page string="Breakdown Details">
+                            <group>
+
+                                <field name="location"
+                                       readonly="state != 'draft'"/>
+
+                                <field name="description"
+                                       readonly="state != 'draft'"/>
+
+                                <field name="photo"
+                                       widget="image"
+                                       filename="photo_filename"/>
+
                             </group>
                         </page>
-                        
 
+                        <!-- ========================
+                             REPAIR REQUEST
+                        ======================== -->
                         <page string="Repair Request">
-                            <field name="repair_request_id"/>
+                            <group>
+                                <field name="repair_request_id" readonly="1"/>
+                            </group>
                         </page>
+
                     </notebook>
+
                 </sheet>
+
             </form>
+
         </field>
     </record>
 

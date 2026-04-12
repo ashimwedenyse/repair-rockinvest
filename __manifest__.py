@@ -21,11 +21,15 @@ Built for enterprise-level repair workflow management.
         'mail',
         'fleet',
         'repair',
+        'purchase',
+        'stock',
     ],
 
     # ✅ DATA FILES (ORDER MATTERS)
     'data': [
+        'security/security.xml',
         'security/ir.model.access.csv',   # must load first
+        'views/menu.xml',
         'data/sequence.xml',
         'data/dashboard_data.xml',
         'views/repair_request_views.xml',

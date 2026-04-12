@@ -1,0 +1,136 @@
+<odoo>
+
+    <!-- =========================
+         ACTION
+    ========================== -->
+    <record id="action_repair_report" model="ir.actions.act_window">
+        <field name="name">Repair Reports</field>
+        <field name="res_model">repair.order</field>
+        <field name="view_mode">list,graph,pivot</field>
+
+        <!-- ✅ LINK SEARCH VIEW (FIX) -->
+        <field name="search_view_id" ref="view_repair_report_search"/>
+    </record>
+
+    <!-- =========================
+         LIST VIEW
+    ========================== -->
+    <record id="view_repair_report_list" model="ir.ui.view">
+        <field name="name">repair.order.report.list</field>
+        <field name="model">repair.order</field>
+        <field name="arch" type="xml">
+            <!-- ✅ create="false" for reporting -->
+            <list string="Repair Reports" create="false">
+                <field name="name"/>
+                <field name="state"/>
+                <field name="technician_id"/>
+                <field name="vehicle_id"/>
+                <field name="total_cost"/>
+                <field name="sla_status"/>
+                <field name="repair_start_time"/>
+                <field name="repair_end_time"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- =========================
+         GRAPH VIEW
+    ========================== -->
+    <record id="view_repair_report_graph" model="ir.ui.view">
+        <field name="name">repair.order.report.graph</field>
+        <field name="model">repair.order</field>
+        <field name="arch" type="xml">
+            <!-- ✅ IMPROVED GRAPH -->
+            <graph string="Repair Analysis" type="bar">
+                <field name="repair_start_time"/>
+                <field name="total_cost" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- =========================
+         PIVOT VIEW
+    ========================== -->
+    <record id="view_repair_report_pivot" model="ir.ui.view">
+        <field name="name">repair.order.report.pivot</field>
+        <field name="model">repair.order</field>
+        <field name="arch" type="xml">
+            <pivot string="Repair Analysis">
+                <field name="state" type="row"/>
+                <field name="technician_id" type="col"/>
+
+                <!-- ✅ MULTIPLE MEASURES -->
+                <field name="total_cost" type="measure"/>
+                <field name="labor_cost" type="measure"/>
+                <field name="parts_cost" type="measure"/>
+                <field name="total_repair_duration" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- =========================
+         SEARCH VIEW (FILTERS)
+    ========================== -->
+    <record id="view_repair_report_search" model="ir.ui.view">
+        <field name="name">repair.order.report.search</field>
+        <field name="model">repair.order</field>
+        <field name="arch" type="xml">
+            <search>
+
+                <!-- SLA FILTERS -->
+                <filter name="on_time"
+                        string="On Time"
+                        domain="[('sla_status','=','on_time')]"/>
+
+                <filter name="delayed"
+                        string="Delayed"
+                        domain="[('sla_status','=','late')]"/>
+
+                <!-- COST FILTER -->
+                <filter name="high_cost"
+                        string="High Cost"
+                        domain="[('total_cost','>',1000)]"/>
+
+                <!-- ✅ DATE FILTERS -->
+                <filter name="today"
+                        string="Today"
+                        domain="[('repair_start_time','>=',context_today())]"/>
+
+                <!-- GROUP BY -->
+                <group expand="0" string="Group By">
+                    <filter name="group_by_state"
+                            string="State"
+                            context="{'group_by':'state'}"/>
+
+                    <filter name="group_by_technician"
+                            string="Technician"
+                            context="{'group_by':'technician_id'}"/>
+
+                    <filter name="group_by_sla"
+                            string="SLA Status"
+                            context="{'group_by':'sla_status'}"/>
+
+                    <!-- ✅ NEW GROUPS -->
+                    <filter name="group_by_vehicle"
+                            string="Vehicle"
+                            context="{'group_by':'vehicle_id'}"/>
+
+                    <filter name="group_by_date"
+                            string="Date"
+                            context="{'group_by':'repair_start_time'}"/>
+                </group>
+
+            </search>
+        </field>
+    </record>
+
+    <!-- =========================
+         MENU ITEM
+    ========================== -->
+    <menuitem id="menu_repair_reports"
+              name="Repair Reports"
+              parent="repair.menu_repair_root"
+              action="action_repair_report"
+              sequence="20"/>
+
+</odoo>

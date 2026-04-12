@@ -1,5 +1,32 @@
 <odoo>
 
+    <!-- ===================== SEARCH VIEW (NEW) ===================== -->
+    <record id="view_repair_assistance_search" model="ir.ui.view">
+        <field name="name">repair.assistance.search</field>
+        <field name="model">repair.assistance</field>
+        <field name="arch" type="xml">
+            <search string="Search Assistance">
+
+                <field name="name"/>
+                <field name="repair_request_id"/>
+                <field name="vehicle_id"/>
+
+                <filter name="draft" string="Draft"
+                        domain="[('state','=','draft')]"/>
+
+                <filter name="dispatched" string="Dispatched"
+                        domain="[('state','=','dispatched')]"/>
+
+                <filter name="progress" string="In Progress"
+                        domain="[('state','=','in_progress')]"/>
+
+                <filter name="done" string="Completed"
+                        domain="[('state','=','approved')]"/>
+
+            </search>
+        </field>
+    </record>
+
     <!-- ===================== LIST VIEW ===================== -->
     <record id="view_repair_assistance_list" model="ir.ui.view">
         <field name="name">repair.assistance.list</field>
@@ -21,38 +48,40 @@
     <record id="view_repair_assistance_form" model="ir.ui.view">
         <field name="name">repair.assistance.form</field>
         <field name="model">repair.assistance</field>
-        <field name="priority">100</field>
 
         <field name="arch" type="xml">
             <form string="Roadside Assistance">
 
-                <!-- ===== HEADER ===== -->
                 <header>
-                    <button name="action_dispatch"
-                            type="object"
-                            string="Dispatch"
-                            class="btn-primary"
+                    <button name="action_dispatch" type="object"
+                            string="Dispatch" class="btn-primary"
                             invisible="state != 'draft'"/>
 
-                    <button name="action_start"
-                            type="object"
+                    <button name="action_start" type="object"
                             string="Start"
                             invisible="state != 'dispatched'"/>
 
-                    <button name="action_complete"
-                            type="object"
-                            string="Complete"
-                            class="btn-success"
+                    <button name="action_complete" type="object"
+                            string="Complete" class="btn-success"
                             invisible="state != 'in_progress'"/>
 
-                    <!-- ✅ FIXED STATUS -->
-                    <field name="state"
-                           widget="statusbar"
+                    <field name="state" widget="statusbar"
                            statusbar_visible="draft,dispatched,in_progress,approved"/>
                 </header>
 
-                <!-- ===== BODY ===== -->
                 <sheet>
+
+                    <!-- 🔘 SMART BUTTON (FIXED ✅) -->
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_repair_order"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-tools">
+                            <field name="repair_order_count"
+                                   widget="statinfo"
+                                   string="Repair Order"/>
+                        </button>
+                    </div>
 
                     <group>
                         <group>
@@ -63,7 +92,7 @@
                         </group>
 
                         <group>
-                            <field name="location" string="Breakdown Location" readonly="1"/>
+                            <field name="location" readonly="1"/>
                             <field name="assistance_type"/>
                             <field name="service_provider"/>
                         </group>
@@ -83,7 +112,6 @@
                     </group>
 
                 </sheet>
-
             </form>
         </field>
     </record>

@@ -1,5 +1,5 @@
 from odoo import models, fields, api
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 
 class RepairRequest(models.Model):
@@ -18,11 +18,11 @@ class RepairRequest(models.Model):
         default='New'
     )
 
-    vehicle_id = fields.Many2one('fleet.vehicle', string="Vehicle", required=True)
-    driver_id = fields.Many2one('res.partner', string="Driver")
+    vehicle_id = fields.Many2one('fleet.vehicle', required=True)
+    driver_id = fields.Many2one('res.partner')
 
-    location = fields.Char(string="Breakdown Location")
-    description = fields.Text(string="Issue Description")
+    location = fields.Char()
+    description = fields.Text()
 
     # ========================
     # EXTENSION
@@ -32,13 +32,35 @@ class RepairRequest(models.Model):
         ('medium', 'Medium'),
         ('high', 'High'),
         ('critical', 'Critical')
-    ], default='low', tracking=True)
+    ], default='low')
 
     reported_time = fields.Datetime(default=fields.Datetime.now)
     photo = fields.Binary()
     photo_filename = fields.Char()
 
     is_emergency = fields.Boolean()
+    emergency_justification = fields.Text("Emergency Justification")
+    post_approved = fields.Boolean("Post Approved")
+    is_accident = fields.Boolean(string="Accident Repair", tracking=True)
+
+    accident_description = fields.Text(string="Accident Description", tracking=True)
+
+    accident_date = fields.Date(string="Accident Date")
+
+    accident_location = fields.Char(string="Accident Location")
+ 
+    is_insurance = fields.Boolean(string="Insurance Claim", tracking=True)
+
+    insurance_company = fields.Char(string="Insurance Company", tracking=True)
+
+    claim_number = fields.Char(string="Claim Number", tracking=True)
+
+    claim_status = fields.Selection([
+    ('draft', 'Draft'),
+    ('submitted', 'Submitted'),
+    ('approved', 'Approved'),
+    ('rejected', 'Rejected')
+    ], default='draft', tracking=True)
 
     # ========================
     # COST
@@ -47,17 +69,36 @@ class RepairRequest(models.Model):
     estimated_parts_cost = fields.Float()
 
     total_estimated_cost = fields.Float(
-        compute="_compute_total_cost",
+        compute="_compute_total_cost", tracking=True,
         store=True
     )
 
     estimated_cost = fields.Float()
 
     # ========================
+    # APPROVAL WORKFLOW
+    # ========================
+    approval_stage = fields.Selection(
+        [
+            ('auto', 'Auto Approved'),
+            ('manager', 'Fleet Manager'),
+            ('director', 'Logistics Director')
+        ],
+        tracking=True
+    )
+
+    approved_by = fields.Many2one('res.users')
+    approved_date = fields.Datetime()
+
+    approval_role = fields.Char(compute="_compute_approval_role")
+
+    # ========================
     # DIAGNOSIS
     # ========================
     diagnosis_notes = fields.Text()
-    technician_id = fields.Many2one('res.users')
+    technician_id = fields.Many2one('res.users', string="Technician", tracking=True)
+    authorized_repairs = fields.Text("Authorized Repairs")
+    scheduled_date = fields.Datetime("Scheduled Date")
 
     # ========================
     # STATE
@@ -67,18 +108,26 @@ class RepairRequest(models.Model):
         ('normal', 'Normal'),
         ('high', 'High'),
         ('emergency', 'Emergency')
-    ], default='normal', tracking=True)
+    ], default='normal')
 
     state = fields.Selection([
         ('draft', 'Draft'),
         ('submitted', 'Submitted'),
         ('approved', 'Approved'),
         ('rejected', 'Rejected')
-    ], default='draft', tracking=True)
+    ], default='draft' , tracking=True)
 
     date_reported = fields.Datetime(default=fields.Datetime.now)
 
-    repair_order_id = fields.Many2one('repair.order', readonly=True)
+    repair_order_id = fields.Many2one('repair.order')
+
+    assistance_ids = fields.One2many(
+        'repair.assistance',
+        'repair_request_id'
+    )
+
+    assistance_count = fields.Integer(compute="_compute_assistance_count")
+    odometer = fields.Float()
 
     # ========================
     # ONCHANGE
@@ -90,6 +139,18 @@ class RepairRequest(models.Model):
                 rec.is_emergency = True
                 rec.priority = 'emergency'
 
+    @api.onchange('estimated_labor_cost', 'estimated_parts_cost')
+    def _onchange_cost_auto_approval(self):
+        for rec in self:
+            cost = (rec.estimated_labor_cost or 0) + (rec.estimated_parts_cost or 0)
+
+            if cost <= 500:
+                rec.approval_stage = 'auto'
+            elif cost <= 2000:
+                rec.approval_stage = 'manager'
+            else:
+                rec.approval_stage = 'director'
+
     # ========================
     # COMPUTE
     # ========================
@@ -99,13 +160,52 @@ class RepairRequest(models.Model):
             rec.total_estimated_cost = rec.estimated_labor_cost + rec.estimated_parts_cost
             rec.estimated_cost = rec.total_estimated_cost
 
+    def _compute_assistance_count(self):
+        for rec in self:
+            rec.assistance_count = len(rec.assistance_ids)
+
+    def _compute_approval_role(self):
+        for rec in self:
+            if rec.approval_stage == 'auto':
+                rec.approval_role = "Auto Approved"
+            elif rec.approval_stage == 'manager':
+                rec.approval_role = "Fleet Manager"
+            elif rec.approval_stage == 'director':
+                rec.approval_role = "Logistics Director"
+            else:
+                rec.approval_role = ""
+
+    # ========================
+    # APPROVAL LOGIC
+    # ========================
+    def _get_approval_stage(self):
+        for rec in self:
+            cost = rec.total_estimated_cost or 0
+
+            if cost <= 500:
+                rec.approval_stage = 'auto'
+            elif cost <= 2000:
+                rec.approval_stage = 'manager'
+            else:
+                rec.approval_stage = 'director'
+
+    # ========================
+    # VALIDATION
+    # ========================
+    @api.constrains('vehicle_id', 'description')
+    def _check_required_fields(self):
+        for rec in self:
+            if not rec.vehicle_id:
+                raise ValidationError("Vehicle is required!")
+            if not rec.description:
+                raise ValidationError("Issue description is required!")
+
     # ========================
     # CREATE
     # ========================
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-
             if vals.get('severity') == 'critical':
                 vals['is_emergency'] = True
                 vals['priority'] = 'emergency'
@@ -120,21 +220,103 @@ class RepairRequest(models.Model):
     # ========================
     def action_submit(self):
         for rec in self:
-            rec.state = 'submitted'
+            if rec.state != 'draft':
+                raise UserError("Only draft requests can be submitted.")
+
+            if rec.is_emergency:
+                rec.approval_stage = 'director'
+                rec.approved_by = self.env.user
+                rec.approved_date = fields.Datetime.now()
+
+                # FIX
+                rec.state = 'approved'
+                rec.message_post(body="Repair Request approved by Fleet Manager.")
+
+                rec.action_approve()
+                return
+
+            rec._get_approval_stage()
+
+            if rec.approval_stage == 'auto':
+                rec.approved_by = self.env.user
+                rec.approved_date = fields.Datetime.now()
+
+                # FIX
+                rec.state = 'approved'
+
+                rec.action_approve()
+
+            else:
+                rec.state = 'submitted'
+                rec.message_post(body="Repair Request submitted for approval.")
+
+    # ========================
+    # APPROVAL METHODS
+    # ========================
+    def action_manager_approve(self):
+        if not self.env.user.has_group('rockinvest_repair.group_fleet_manager'):
+            raise UserError("Only Fleet Manager can approve this request.")
+
+        for rec in self:
+            if rec.approval_stage != 'manager':
+                raise UserError("Manager approval not required.")
+
+            if rec.state != 'submitted':
+                raise UserError("Request must be submitted first.")
+
+            rec.approved_by = self.env.user
+            rec.approved_date = fields.Datetime.now()
+            rec.state = 'approved'
+            rec.message_post(body="Repair Request approved by Fleet Manager.")
+            rec.action_approve()
+
+    def action_post_approve(self):
+        for rec in self:
+            if not rec.is_emergency:
+                raise UserError("Not an emergency request.")
+
+            rec.post_approved = True
+            rec.approved_by = self.env.user
+            rec.approved_date = fields.Datetime.now()
+
+    def action_director_approve(self):
+        if not self.env.user.has_group('rockinvest_repair.group_logistics_director'):
+            raise UserError("Only Logistics Director can approve this request.")
+
+        for rec in self:
+            if rec.approval_stage != 'director':
+                raise UserError("Director approval not required.")
+
+            if rec.state != 'submitted':
+                raise UserError("Request must be submitted first.")
+
+            rec.approved_by = self.env.user
+            rec.approved_date = fields.Datetime.now()
+            rec.state = 'approved'
+            rec.message_post(body="Repair Request approved by Logistics Director.")
+            rec.action_approve()
+
+    # ========================
+    # GLOBAL CHECK
+    # ========================
+    def _check_request_approval(self):
+        for rec in self:
+            if rec.is_emergency:
+                return
+            if rec.state != 'approved':
+                raise UserError("Repair Request must be approved before proceeding.")
 
     def action_approve(self):
-        for rec in self:   # ✅ FIXED INDENT
+        for rec in self:
 
             assistance = self.env['repair.assistance'].search([
                 ('repair_request_id', '=', rec.id)
             ], limit=1)
 
-            # CASE 1: HAS ASSISTANCE
             if assistance:
                 rec.state = 'approved'
                 continue
 
-            # ORIGINAL LOGIC
             if rec.repair_order_id:
                 raise UserError("Repair Order already created!")
 
@@ -144,6 +326,12 @@ class RepairRequest(models.Model):
             if not rec.description:
                 raise UserError("Issue description is required")
 
+            if not rec.diagnosis_notes:
+                 raise UserError("Diagnosis must be completed before approval.")
+
+            if not rec.technician_id:
+                 raise UserError("Please assign a technician before approval.")
+
             product = self.env['product.product'].search([], limit=1)
             if not product:
                 raise UserError("Please create at least one product")
@@ -152,9 +340,9 @@ class RepairRequest(models.Model):
                 'name': rec.name,
                 'product_id': product.id,
                 'partner_id': rec.driver_id.id,
-
                 'repair_request_id': rec.id,
                 'vehicle_id': rec.vehicle_id.id,
+                'odometer': rec.odometer,
                 'location': rec.location,
                 'description': rec.description,
                 'photo': rec.photo,
@@ -162,14 +350,19 @@ class RepairRequest(models.Model):
                 'diagnosis_notes': rec.diagnosis_notes,
                 'labor_cost': rec.estimated_labor_cost,
                 'parts_cost': rec.estimated_parts_cost,
+                'technician_id': rec.technician_id.id,
+                'scheduled_date': rec.scheduled_date,
+                'required_repairs': rec.authorized_repairs,
             })
 
             rec.repair_order_id = repair_order.id
             rec.state = 'approved'
+            rec.message_post( body=f"Repair Order {repair_order.name} created.")
 
     def action_reject(self):
         for rec in self:
             rec.state = 'rejected'
+            rec.message_post(body="Repair Request rejected.")
 
     def action_view_repair_order(self):
         self.ensure_one()
@@ -183,3 +376,43 @@ class RepairRequest(models.Model):
             'view_mode': 'form',
             'res_id': self.repair_order_id.id,
         }
+
+    def action_view_assistance(self):
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Assistances',
+            'res_model': 'repair.assistance',
+            'view_mode': 'list,form',
+            'domain': [('repair_request_id', '=', self.id)],
+        }
+
+    def write(self, vals):
+        res = super().write(vals)
+        if 'technician_id' in vals:
+            for rec in self:
+                if rec.technician_id:
+                    rec.message_post(
+                    body=f"👨‍🔧 Technician {rec.technician_id.name} assigned to this repair."
+                    )
+
+                    rec.activity_schedule(
+                    'mail.mail_activity_data_todo',
+                    user_id=rec.technician_id.id,
+                    summary="New Repair Assigned",
+                    note="You have been assigned a repair task."
+                    )
+        return res
+    @api.onchange('vehicle_id')
+    def _onchange_vehicle(self):
+        for rec in self:
+            if rec.vehicle_id and rec.vehicle_id.driver_id:
+                rec.driver_id = rec.vehicle_id.driver_id
+    
+    @api.onchange('vehicle_id')
+    def _onchange_vehicle(self):
+        for rec in self:
+            if rec.vehicle_id:
+                rec.odometer = rec.vehicle_id.odometer
+                if rec.vehicle_id.driver_id:
+                    rec.driver_id = rec.vehicle_id.driver_id
+    

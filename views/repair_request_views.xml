@@ -1,6 +1,29 @@
 <odoo>
 
-    <!-- ===================== LIST VIEW ===================== -->
+    <!-- ========================
+         SEARCH VIEW
+    ======================== -->
+    <record id="view_repair_request_search" model="ir.ui.view">
+        <field name="name">repair.request.search</field>
+        <field name="model">repair.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <field name="priority"/>
+
+                <filter name="draft" domain="[('state','=','draft')]"/>
+                <filter name="submitted" domain="[('state','=','submitted')]"/>
+                <filter name="approved" domain="[('state','=','approved')]"/>
+                <filter name="rejected" domain="[('state','=','rejected')]"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- ========================
+         LIST VIEW
+    ======================== -->
     <record id="view_repair_request_list" model="ir.ui.view">
         <field name="name">repair.request.list</field>
         <field name="model">repair.request</field>
@@ -12,52 +35,92 @@
                 <field name="severity"/>
                 <field name="priority"/>
                 <field name="state"/>
+                <field name="approval_stage"/>
                 <field name="total_estimated_cost"/>
                 <field name="date_reported"/>
             </list>
         </field>
     </record>
 
-    <!-- ===================== FORM VIEW ===================== -->
+    <!-- ========================
+         FORM VIEW
+    ======================== -->
     <record id="view_repair_request_form" model="ir.ui.view">
         <field name="name">repair.request.form</field>
         <field name="model">repair.request</field>
         <field name="arch" type="xml">
-            <form string="Repair Request">
 
-                <!-- ===== HEADER ===== -->
+            <form>
+
+                <!-- ========================
+                     HEADER BUTTONS
+                ======================== -->
                 <header>
+
                     <button name="action_submit"
                             type="object"
                             string="Submit"
                             class="btn-primary"
                             invisible="state != 'draft'"/>
 
+                    <button name="action_manager_approve"
+                            type="object"
+                            string="Fleet Manager Approve"
+                            class="btn-info"
+                            invisible="state != 'submitted' or approval_stage != 'manager'"/>
+
+                    <button name="action_director_approve"
+                            type="object"
+                            string="Director Approve"
+                            class="btn-warning"
+                            invisible="state != 'submitted' or approval_stage != 'director'"/>
+
                     <button name="action_approve"
                             type="object"
-                            string="Approve"
+                            string="Auto Approve"
                             class="btn-success"
-                            invisible="state != 'submitted'"/>
+                            invisible="state != 'submitted' or approval_stage != 'auto'"/>
+
+                    <button name="action_post_approve"
+                            type="object"
+                            string="Post Approve"
+                            class="btn-danger"
+                            invisible="is_emergency == False"/>
 
                     <button name="action_reject"
                             type="object"
                             string="Reject"
-                            class="btn-danger"
+                            class="btn-secondary"
                             invisible="state != 'submitted'"/>
 
                     <button name="action_view_repair_order"
                             type="object"
-                            string="View Repair Order"
-                            class="btn-secondary"
-                            invisible="not repair_order_id"/>
+                            string="Repair Order"
+                            class="btn-outline-primary"
+                            attrs="{'invisible':[('repair_order_id','=',False)]}"/>
 
                     <field name="state" widget="statusbar"/>
+
                 </header>
 
-                <!-- ===== BODY ===== -->
                 <sheet>
 
-                    <!-- BASIC INFO -->
+                    <!-- ========================
+                         SMART BUTTON
+                    ======================== -->
+                    <div class="oe_button_box">
+                        <button name="action_view_assistance"
+                                type="object"
+                                class="oe_stat_button">
+                            <field name="assistance_count"
+                                   widget="statinfo"
+                                   string="Assistances"/>
+                        </button>
+                    </div>
+
+                    <!-- ========================
+                         BASIC INFO
+                    ======================== -->
                     <group>
                         <group>
                             <field name="name"/>
@@ -68,16 +131,34 @@
 
                         <group>
                             <field name="severity"/>
-                            <field name="is_emergency" readonly="1"/>
-                            <field name="priority" readonly="1"/>
+                            <field name="is_emergency"/>
+                            <field name="priority"/>
                             <field name="date_reported"/>
                         </group>
                     </group>
 
-                    <!-- NOTEBOOK -->
+                    <!-- ========================
+                         EMERGENCY INFO
+                    ======================== -->
+                    <group string="Emergency Details"
+                           invisible="is_emergency == False">
+                        <field name="emergency_justification"/>
+                        <field name="post_approved"/>
+                    </group>
+
+                    <!-- ========================
+                         APPROVAL INFO
+                    ======================== -->
+                    <group string="Approval Info">
+                        <field name="approval_stage"/>
+                        <field name="approval_role" readonly="1"/>
+                        <field name="approved_by" readonly="1"/>
+                        <field name="approved_date" readonly="1"/>
+                    </group>
+
                     <notebook>
 
-                        <!-- ===================== BREAKDOWN DETAILS ===================== -->
+                        <!-- BREAKDOWN -->
                         <page string="Breakdown Details">
                             <group>
                                 <field name="location"/>
@@ -86,7 +167,7 @@
                             </group>
                         </page>
 
-                        <!-- ===================== COST ===================== -->
+                        <!-- COST -->
                         <page string="Cost Estimation">
                             <group>
                                 <field name="estimated_labor_cost"/>
@@ -95,26 +176,46 @@
                             </group>
                         </page>
 
-                        <!-- ===================== DIAGNOSIS ===================== -->
+                        <!-- DIAGNOSIS -->
                         <page string="Diagnosis">
                             <group>
                                 <field name="diagnosis_notes"/>
+
+                                <!-- ✅ ADDED -->
+                                <field name="authorized_repairs"/>
+                                <field name="scheduled_date"/>
+
+                            </group>
+                        </page>
+                        <page string="Accident">
+                            <group>
+                                <field name="is_accident"/>
+                                <field name="accident_description" invisible="not is_accident"/>
+                                <field name="accident_date" invisible="not is_accident"/>
+                                <field name="accident_location" invisible="not is_accident"/>
+                            </group>
+                        </page>
+                        <page string="Insurance">
+                            <group>
+                                <field name="is_insurance"/>
+                                <field name="insurance_company" invisible="not is_insurance"/>
+                                <field name="claim_number" invisible="not is_insurance"/>
+                                <field name="claim_status" invisible="not is_insurance"/>
                             </group>
                         </page>
 
-                        <!-- ===================== REPAIR ORDER ===================== -->
+                        <!-- REPAIR -->
                         <page string="Repair Order">
                             <group>
-                                <field name="repair_order_id" readonly="1"/>
+                                <field name="repair_order_id"/>
                             </group>
                         </page>
-
-                
 
                     </notebook>
 
                 </sheet>
             </form>
+
         </field>
     </record>
 

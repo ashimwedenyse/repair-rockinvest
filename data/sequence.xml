@@ -1,8 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <odoo>
+
+    <!-- ===================== REPAIR REQUEST SEQUENCE ===================== -->
     <record id="seq_repair_request" model="ir.sequence">
         <field name="name">Repair Request</field>
         <field name="code">repair.request</field>
         <field name="prefix">RRQ/</field>
         <field name="padding">5</field>
+        <field name="number_next">1</field>
+        <field name="number_increment">1</field>
     </record>
+
+    <!-- ===================== REPAIR ASSISTANCE SEQUENCE ===================== -->
+    <record id="seq_repair_assistance" model="ir.sequence">
+        <field name="name">Repair Assistance</field>
+        <field name="code">repair.assistance</field>
+        <field name="prefix">RSA/</field>
+        <field name="padding">5</field>
+        <field name="number_next">1</field>
+        <field name="number_increment">1</field>
+    </record>
+
+    <!-- ===================== REPAIR BREAKDOWN SEQUENCE ===================== -->
+    <record id="seq_repair_breakdown" model="ir.sequence">
+        <field name="name">Repair Breakdown</field>
+        <field name="code">repair.breakdown</field>
+        <field name="prefix">BRD/</field>
+        <field name="padding">5</field>
+        <field name="number_next">1</field>
+        <field name="number_increment">1</field>
+    </record>
+
 </odoo>

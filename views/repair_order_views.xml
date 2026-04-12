@@ -1,66 +1,194 @@
 <odoo>
 
-    <!-- INHERIT REPAIR ORDER FORM -->
     <record id="view_repair_order_form_inherit" model="ir.ui.view">
         <field name="name">repair.order.form.inherit.custom</field>
         <field name="model">repair.order</field>
         <field name="inherit_id" ref="repair.view_repair_order_form"/>
         <field name="arch" type="xml">
 
-            <!-- ADD NOTEBOOK -->
+            <!-- ========================
+                 HEADER BUTTONS (NEW)
+            ======================== -->
+            <xpath expr="//header" position="inside">
+
+                <button name="action_set_waiting_parts"
+                        type="object"
+                        string="Waiting Parts"
+                        class="btn-secondary"/>
+
+                <button name="action_request_parts"
+                        type="object"
+                        string="Request Parts"
+                        class="btn-secondary"/>
+                <div class="oe_button_box">
+                    <button name="action_view_vehicle_history"
+                            type="object"
+                            class="oe_stat_button">
+                        <field name="vehicle_history_count"
+               widget="statinfo"
+               string="Vehicle Repairs"/>
+                    </button>
+                </div>
+
+            </xpath>
+
+            <!-- ========================
+                 FORM BODY
+            ======================== -->
             <xpath expr="//notebook" position="inside">
 
-                <!-- 🔹 BREAKDOWN DETAILS -->
+                <!-- ========================
+                     BREAKDOWN
+                ======================== -->
                 <page string="Breakdown Details">
                     <group>
                         <field name="repair_request_id"/>
                         <field name="repair_assistance_id"/>
-
                         <field name="vehicle_id"/>
+                        <field name="driver_id" readonly="1"/>
+                        <field name="technician_id"/>
+                        <field name="workload_count" readonly="1"/>
+                        <field name="scheduled_date"/>
                         <field name="location"/>
                         <field name="description"/>
                         <field name="photo" widget="image" filename="photo_filename"/>
                     </group>
                 </page>
 
-                <!-- 🚑 ASSISTANCE DETAILS (NEW CLEAN TAB ✅) -->
+                <!-- ========================
+                     ASSISTANCE
+                ======================== -->
                 <page string="Assistance Details">
                     <group>
-
                         <group>
                             <field name="assistance_type"/>
                             <field name="service_provider"/>
                         </group>
-
                         <group>
                             <field name="eta"/>
                         </group>
-
                         <group>
                             <field name="assistance_notes"/>
+                        </group>
+                    </group>
+                </page>
+
+                <!-- ========================
+                     DIAGNOSIS
+                ======================== -->
+                <page string="Diagnosis">
+                    <group>
+
+                        <group string="Diagnosis">
+                            <field name="diagnosis_notes"/>
+                            <field name="diagnosis_result"/>
+                            <field name="root_cause"/>
+                            <field name="required_repairs"/>
+                            <field name="estimated_parts"/>
+                            <field name="estimated_labor_hours"/>
+                        </group>
+
+                        <group string="Approval">
+                            <field name="diagnosis_requires_approval"/>
+                            <field name="diagnosis_approval_state"/>
+                            <field name="diagnosis_approved_by" readonly="1"/>
+                            <field name="diagnosis_approved_date" readonly="1"/>
+                            <field name="approval_reason" readonly="1"/>
+
+                            <separator/>
+
+                            <button name="action_approve_diagnosis"
+                                    type="object"
+                                    string="Approve"
+                                    class="btn-success"
+                                    groups="rockinvest_repair.group_logistics_director"
+                                    invisible="diagnosis_approval_state != 'waiting'"/>
+
+                            <button name="action_reject_diagnosis"
+                                    type="object"
+                                    string="Reject"
+                                    class="btn-danger"
+                                    groups="rockinvest_repair.group_logistics_director"
+                                    invisible="diagnosis_approval_state != 'waiting'"/>
                         </group>
 
                     </group>
                 </page>
 
-                <!-- 🔹 DIAGNOSIS -->
-                <page string="Diagnosis">
+                <!-- ========================
+                     COST
+                ======================== -->
+                <page string="Cost">
                     <group>
-                        <field name="diagnosis_notes"/>
+
+                        <group string="Costs">
+                            <field name="actual_labor_hours"/>
+                            <field name="labor_rate"/>
+                            <field name="labor_cost"/>
+                            <field name="parts_cost"/>
+                            <field name="cost_variance"/>
+                            <field name="total_cost" readonly="1"/>
+                        </group>
+                        <group string="Warranty">
+                            <field name="is_warranty"/>
+                            <field name="warranty_provider"
+                            invisible="not is_warranty"/>
+                            <field name="warranty_expiry_date"
+                            invisible="not is_warranty"/>
+                        </group>
+
                     </group>
                 </page>
 
-                <!-- 🔹 COST -->
-                <page string="Cost">
+                <!-- ========================
+                     TIME TRACKING
+                ======================== -->
+                <page string="Time Tracking">
+                    <field name="time_log_ids">
+                        <list editable="bottom">
+                            <field name="technician_id"/>
+                            <field name="start_time"/>
+                            <field name="end_time"/>
+                            <field name="hours" readonly="1"/>
+                        </list>
+                    </field>
+                </page>
+
+                <!-- ========================
+                     SLA & TIMING (FIXED)
+                ======================== -->
+                <page string="SLA &amp; Timing">
                     <group>
-                        <field name="labor_cost"/>
-                        <field name="parts_cost"/>
-                        <field name="total_cost" readonly="1"/>
+
+                        <group string="Timing">
+                            <field name="repair_start_time" readonly="1"/>
+                            <field name="repair_end_time" readonly="1"/>
+                            <field name="total_repair_duration" readonly="1"/>
+                        </group>
+
+                        <group string="SLA">
+                            <field name="scheduled_date"/>
+                            <field name="sla_status" readonly="1"/>
+                        </group>
+
                     </group>
                 </page>
 
             </xpath>
 
+        </field>
+    </record>
+    <record id="view_repair_order_calendar" model="ir.ui.view">
+        <field name="name">repair.order.calendar</field>
+        <field name="model">repair.order</field>
+        <field name="arch" type="xml">
+            <calendar string="Repair Schedule"
+                  date_start="scheduled_date"
+                  color="technician_id">
+                <field name="name"/>
+                <field name="vehicle_id"/>
+                <field name="state"/>
+            </calendar>
         </field>
     </record>
 

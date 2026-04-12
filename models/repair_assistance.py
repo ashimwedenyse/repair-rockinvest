@@ -1,5 +1,5 @@
 from odoo import models, fields, api
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 
 class RepairAssistance(models.Model):
@@ -65,6 +65,17 @@ class RepairAssistance(models.Model):
     )
 
     # ========================
+    # 🔘 SMART BUTTON COUNT
+    # ========================
+    repair_order_count = fields.Integer(
+        compute="_compute_repair_order_count"
+    )
+
+    def _compute_repair_order_count(self):
+        for rec in self:
+            rec.repair_order_count = 1 if rec.repair_order_id else 0
+
+    # ========================
     # STATUS
     # ========================
     state = fields.Selection([
@@ -75,12 +86,24 @@ class RepairAssistance(models.Model):
     ], default='draft')
 
     # ========================
-    # SEQUENCE
+    # 🔒 VALIDATION
+    # ========================
+    @api.constrains('assistance_type', 'repair_request_id')
+    def _check_required_fields(self):
+        for rec in self:
+            if not rec.assistance_type:
+                raise ValidationError("Assistance type is required!")
+            if not rec.repair_request_id:
+                raise ValidationError("Repair request is required!")
+
+    # ========================
+    # SEQUENCE (FIXED ONLY HERE ✅)
     # ========================
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if vals.get('name', 'New') == 'New':
+            # ✅ FIX: handle False, None, and "New"
+            if not vals.get('name') or vals.get('name') == 'New':
                 vals['name'] = self.env['ir.sequence'].next_by_code('repair.assistance') or 'New'
         return super().create(vals_list)
 
@@ -105,15 +128,12 @@ class RepairAssistance(models.Model):
 
             rec.state = 'approved'
 
-            # ========================
-            # 🔧 COMMON PRODUCT CHECK
-            # ========================
             product = self.env['product.product'].search([], limit=1)
             if not product:
                 raise UserError("Please create at least one product.")
 
             # ========================
-            # ✅ FIXED ON SITE → CREATE + AUTO COMPLETE
+            # FIXED
             # ========================
             if rec.result == 'fixed':
 
@@ -124,12 +144,8 @@ class RepairAssistance(models.Model):
                     'name': rec.repair_request_id.name,
                     'product_id': product.id,
                     'partner_id': rec.driver_id.id,
-
-                    # 🔗 LINKS
                     'repair_request_id': rec.repair_request_id.id,
                     'repair_assistance_id': rec.id,
-
-                    # 🔧 REQUEST DATA
                     'vehicle_id': rec.vehicle_id.id,
                     'location': rec.location,
                     'description': rec.repair_request_id.description,
@@ -137,27 +153,23 @@ class RepairAssistance(models.Model):
                     'photo_filename': rec.repair_request_id.photo_filename,
                     'labor_cost': rec.repair_request_id.estimated_labor_cost,
                     'parts_cost': rec.repair_request_id.estimated_parts_cost,
-
-                    # 🚑 ASSISTANCE DATA
                     'assistance_type': rec.assistance_type,
                     'service_provider': rec.service_provider,
                     'eta': rec.eta,
                     'assistance_notes': rec.notes,
                 })
 
-                # 🔥 AUTO MARK AS REPAIRED
                 try:
                     repair_order.action_repair_done()
                 except:
                     repair_order.state = 'done'
 
-                # 🔗 LINK BACK
                 rec.repair_order_id = repair_order.id
                 rec.repair_request_id.repair_order_id = repair_order.id
                 rec.repair_request_id.state = 'approved'
 
             # ========================
-            # 🚚 TOWED → NORMAL REPAIR FLOW
+            # TOWED
             # ========================
             elif rec.result == 'towed':
 
@@ -168,12 +180,8 @@ class RepairAssistance(models.Model):
                     'name': rec.repair_request_id.name,
                     'product_id': product.id,
                     'partner_id': rec.driver_id.id,
-
-                    # 🔗 LINKS
                     'repair_request_id': rec.repair_request_id.id,
                     'repair_assistance_id': rec.id,
-
-                    # 🔧 REQUEST DATA
                     'vehicle_id': rec.vehicle_id.id,
                     'location': rec.location,
                     'description': rec.repair_request_id.description,
@@ -181,15 +189,27 @@ class RepairAssistance(models.Model):
                     'photo_filename': rec.repair_request_id.photo_filename,
                     'labor_cost': rec.repair_request_id.estimated_labor_cost,
                     'parts_cost': rec.repair_request_id.estimated_parts_cost,
-
-                    # 🚑 ASSISTANCE DATA
                     'assistance_type': rec.assistance_type,
                     'service_provider': rec.service_provider,
                     'eta': rec.eta,
                     'assistance_notes': rec.notes,
                 })
 
-                # 🔗 LINK BACK
                 rec.repair_order_id = repair_order.id
                 rec.repair_request_id.repair_order_id = repair_order.id
                 rec.repair_request_id.state = 'approved'
+
+    # ========================
+    # 🔘 SMART BUTTON ACTION
+    # ========================
+    def action_view_repair_order(self):
+        self.ensure_one()
+        if not self.repair_order_id:
+            raise UserError("No Repair Order found.")
+
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'repair.order',
+            'view_mode': 'form',
+            'res_id': self.repair_order_id.id,
+        }
