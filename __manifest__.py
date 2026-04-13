@@ -34,7 +34,6 @@ Built for enterprise-level repair workflow management.
         'data/dashboard_data.xml',
         'views/repair_request_views.xml',
         'views/repair_dashboard_views.xml',
-        'views/Breakdown_Report.xml',
         'views/repair_order_views.xml',
         'views/repair_assistance_views.xml',
         'views/menu.xml',

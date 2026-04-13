@@ -35,12 +35,12 @@ class RepairRequest(models.Model):
     ], default='low')
 
     reported_time = fields.Datetime(default=fields.Datetime.now)
-    photo = fields.Binary()
-    photo_filename = fields.Char()
+    photo = fields.Binary(string="Photo", required=True)
+    photo_filename = fields.Char(string="Photo Filename")
 
     is_emergency = fields.Boolean()
     emergency_justification = fields.Text("Emergency Justification")
-    post_approved = fields.Boolean("Post Approved")
+    #post_approved = fields.Boolean("Post Approved")
     is_accident = fields.Boolean(string="Accident Repair", tracking=True)
 
     accident_description = fields.Text(string="Accident Description", tracking=True)
@@ -80,9 +80,10 @@ class RepairRequest(models.Model):
     # ========================
     approval_stage = fields.Selection(
         [
-            ('auto', 'Auto Approved'),
+        
             ('manager', 'Fleet Manager'),
-            ('director', 'Logistics Director')
+            ('director', 'Logistics Director'),
+            
         ],
         tracking=True
     )
@@ -144,9 +145,7 @@ class RepairRequest(models.Model):
         for rec in self:
             cost = (rec.estimated_labor_cost or 0) + (rec.estimated_parts_cost or 0)
 
-            if cost <= 500:
-                rec.approval_stage = 'auto'
-            elif cost <= 2000:
+            if cost <= 2000:
                 rec.approval_stage = 'manager'
             else:
                 rec.approval_stage = 'director'
@@ -166,9 +165,7 @@ class RepairRequest(models.Model):
 
     def _compute_approval_role(self):
         for rec in self:
-            if rec.approval_stage == 'auto':
-                rec.approval_role = "Auto Approved"
-            elif rec.approval_stage == 'manager':
+            if rec.approval_stage == 'manager':
                 rec.approval_role = "Fleet Manager"
             elif rec.approval_stage == 'director':
                 rec.approval_role = "Logistics Director"
@@ -182,9 +179,7 @@ class RepairRequest(models.Model):
         for rec in self:
             cost = rec.total_estimated_cost or 0
 
-            if cost <= 500:
-                rec.approval_stage = 'auto'
-            elif cost <= 2000:
+            if cost <= 2000:
                 rec.approval_stage = 'manager'
             else:
                 rec.approval_stage = 'director'
@@ -233,22 +228,12 @@ class RepairRequest(models.Model):
                 rec.message_post(body="Repair Request approved by Fleet Manager.")
 
                 rec.action_approve()
-                return
+                continue
 
             rec._get_approval_stage()
-
-            if rec.approval_stage == 'auto':
-                rec.approved_by = self.env.user
-                rec.approved_date = fields.Datetime.now()
-
-                # FIX
-                rec.state = 'approved'
-
-                rec.action_approve()
-
-            else:
-                rec.state = 'submitted'
-                rec.message_post(body="Repair Request submitted for approval.")
+            rec.state = 'submitted'
+            rec.message_post(body="Repair Request submitted for approval.")
+            rec._notify_approvers()
 
     # ========================
     # APPROVAL METHODS
@@ -256,18 +241,34 @@ class RepairRequest(models.Model):
     def action_manager_approve(self):
         if not self.env.user.has_group('rockinvest_repair.group_fleet_manager'):
             raise UserError("Only Fleet Manager can approve this request.")
-
         for rec in self:
-            if rec.approval_stage != 'manager':
-                raise UserError("Manager approval not required.")
-
             if rec.state != 'submitted':
                 raise UserError("Request must be submitted first.")
-
             rec.approved_by = self.env.user
             rec.approved_date = fields.Datetime.now()
             rec.state = 'approved'
-            rec.message_post(body="Repair Request approved by Fleet Manager.")
+
+        #  chatter message
+            rec.message_post(body=" Approved by Fleet Manager.")
+
+        #  notify Logistics Director + Managing Director
+            message = f"""
+    <b>Fleet Manager Approved</b><br/><br/>
+    Request: {rec.name}<br/>
+    Vehicle: {rec.vehicle_id.name}<br/>
+    Cost: {rec.total_estimated_cost}
+    """
+            rec._notify_group(
+                'rockinvest_repair.group_logistics_director',
+                "Fleet Approved Repair Request",
+                message
+            )
+            rec._notify_group(
+                'rockinvest_repair.group_managing_director',  
+                "Fleet Approved Repair Request",
+                 message
+            )
+
             rec.action_approve()
 
     def action_post_approve(self):
@@ -278,24 +279,41 @@ class RepairRequest(models.Model):
             rec.post_approved = True
             rec.approved_by = self.env.user
             rec.approved_date = fields.Datetime.now()
-
+ 
     def action_director_approve(self):
         if not self.env.user.has_group('rockinvest_repair.group_logistics_director'):
             raise UserError("Only Logistics Director can approve this request.")
-
         for rec in self:
-            if rec.approval_stage != 'director':
-                raise UserError("Director approval not required.")
-
             if rec.state != 'submitted':
                 raise UserError("Request must be submitted first.")
-
             rec.approved_by = self.env.user
             rec.approved_date = fields.Datetime.now()
             rec.state = 'approved'
-            rec.message_post(body="Repair Request approved by Logistics Director.")
-            rec.action_approve()
 
+        #  chatter message
+            rec.message_post(body=" Approved by Logistics Director.")
+
+        #  notify Fleet Manager + Managing Director
+            message = f"""
+    <b>Logistics Director Approved</b><br/><br/>
+    Request: {rec.name}<br/>
+    Vehicle: {rec.vehicle_id.name}<br/>
+    Cost: {rec.total_estimated_cost}
+    """
+
+            rec._notify_group(
+                'rockinvest_repair.group_fleet_manager',
+                "Director Approved Repair Request",
+                message
+            )
+
+        rec._notify_group(
+            'rockinvest_repair.group_managing_director',  
+            "Director Approved Repair Request",
+            message
+        )
+
+        rec.action_approve()
     # ========================
     # GLOBAL CHECK
     # ========================
@@ -416,3 +434,44 @@ class RepairRequest(models.Model):
                 if rec.vehicle_id.driver_id:
                     rec.driver_id = rec.vehicle_id.driver_id
     
+    def _notify_approvers(self):
+        for rec in self:
+            if rec.total_estimated_cost <= 2000:
+                rec._notify_group(
+                    'rockinvest_repair.group_fleet_manager',
+                    "Repair Request Approval",
+                    f"""
+    <b>Approval Required - Fleet Manager</b><br/><br/>
+    Request: {rec.name}<br/>
+    Vehicle: {rec.vehicle_id.name}<br/>
+    Cost: {rec.total_estimated_cost}
+    """
+    )
+            else:
+                rec._notify_group(
+                    'rockinvest_repair.group_logistics_director',
+                    "Repair Request Approval",
+                    f"""
+    <b>Approval Required - Logistics Director</b><br/><br/>
+    Request: {rec.name}<br/>
+    Vehicle: {rec.vehicle_id.name}<br/>
+    Cost: {rec.total_estimated_cost}
+    """
+            )
+    def _notify_group(self, group_xml, subject, message):
+        group = self.env.ref(group_xml)
+        users = group.user_ids
+        partners = users.mapped('partner_id')
+        self.message_subscribe(partner_ids=partners.ids)
+        for user in users:
+            self.activity_schedule(
+                'mail.mail_activity_data_todo',
+                user_id=user.id,
+                summary=subject,
+                note=message
+            )
+        self.message_post(
+            body=message,
+            message_type='comment',
+            subtype_xmlid='mail.mt_comment',     
+        )

@@ -1,20 +1,19 @@
 <odoo>
 
-    <!-- ===================== REPAIR REQUEST ACTION ===================== -->
+    <!-- ===================== ACTIONS ===================== -->
+
     <record id="action_repair_request" model="ir.actions.act_window">
         <field name="name">Repair Requests</field>
         <field name="res_model">repair.request</field>
         <field name="view_mode">list,form</field>
     </record>
 
-    <!-- ===================== BREAKDOWN ACTION ===================== -->
     <record id="action_repair_breakdown" model="ir.actions.act_window">
         <field name="name">Breakdown Reports</field>
         <field name="res_model">repair.breakdown</field>
         <field name="view_mode">list,form</field>
     </record>
 
-    <!-- ===================== DASHBOARD ACTION ===================== -->
     <record id="action_repair_dashboard" model="ir.actions.act_window">
         <field name="name">Dashboard</field>
         <field name="res_model">repair.dashboard</field>
@@ -23,7 +22,6 @@
         <field name="target">current</field>
     </record>
 
-    <!-- ===================== ROADSIDE ASSISTANCE ACTION ===================== -->
     <record id="action_repair_assistance" model="ir.actions.act_window">
         <field name="name">Roadside Assistance</field>
         <field name="res_model">repair.assistance</field>
@@ -35,7 +33,6 @@
         ]"/>
     </record>
 
-    <!-- ===================== REPAIR ORDER ACTION ===================== -->
     <record id="action_repair_order" model="ir.actions.act_window">
         <field name="name">Repair Orders</field>
         <field name="res_model">repair.order</field>
@@ -44,11 +41,14 @@
 
     <!-- ===================== MENUS ===================== -->
 
+    <!-- ✅ Breakdown Reports under Reporting -->
     <menuitem id="menu_repair_breakdown"
               name="Breakdown Reports"
-              parent="repair.menu_repair_order"
+              parent="repair.repair_menu_reporting"
               action="action_repair_breakdown"
-              sequence="1"/>
+              sequence="2"/>
+
+    <!-- ===================== MAIN REPAIR MENUS ===================== -->
 
     <menuitem id="menu_repair_request_root"
               name="Repair Requests"
@@ -56,7 +56,6 @@
               action="action_repair_request"
               sequence="2"/>
 
-    <!-- 🔥 IMPORTANT MENU -->
     <menuitem id="menu_repair_order_custom"
               name="Repair Orders"
               parent="repair.menu_repair_order"

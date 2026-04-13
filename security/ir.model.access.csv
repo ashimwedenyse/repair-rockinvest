@@ -7,6 +7,7 @@ access_repair_assistance,repair.assistance,model_repair_assistance,base.group_us
 
 access_repair_request_manager,repair.request.manager,model_repair_request,rockinvest_repair.group_fleet_manager,1,1,1,1
 access_repair_request_director,repair.request.director,model_repair_request,rockinvest_repair.group_logistics_director,1,1,1,1
+access_repair_request_md,repair.request.md,model_repair_request,rockinvest_repair.group_managing_director,1,1,1,1
 
 access_repair_order_user,repair.order.user,model_repair_order,base.group_user,1,0,0,0
 access_repair_order_technician,repair.order.technician,model_repair_order,rockinvest_repair.group_technician,1,1,0,0
